@@ -1,0 +1,5 @@
+[project]
+name = "zerubabbel"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["silabeador==1.2.4.post1"]
