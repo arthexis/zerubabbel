@@ -7,11 +7,13 @@ from .codec import ALPHABET, CAPACITY, encode, symbol, case
 PATTERN=re.compile('[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]+|.',re.S)
 @lru_cache(maxsize=65536)
 def split_word(word):
-    try:
-        parts=tuple(Syllabification(word).syllables)
-        if parts and all(parts) and ''.join(parts)==word: return parts,False
-    except (ValueError,IndexError,TypeError): pass
-    return tuple(word),True
+    for exceptions in (1,0):
+        try:
+            parts=tuple(Syllabification(word,exceptions=exceptions).syllables)
+            if parts and all(parts) and ''.join(parts)==word:
+                return parts, 'exception_retry' if exceptions==0 else None
+        except (ValueError,IndexError,TypeError): pass
+    return tuple(word),'syllabifier_fallback'
 
 def units(text, words, diagnostics):
     for m in PATTERN.finditer(text):
@@ -19,7 +21,7 @@ def units(text, words, diagnostics):
         if all(c in ALPHABET for c in lower) and len(raw)==len(lower):
             words[lower]+=1
             parts,fallback=split_word(lower)
-            if fallback: diagnostics['syllabifier_fallback']+=1
+            if fallback: diagnostics[fallback]+=1
             pos=0
             for i,s in enumerate(parts):
                 original=raw[pos:pos+len(s)];pos+=len(s)

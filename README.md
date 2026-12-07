@@ -17,3 +17,7 @@ Outputs: next.bin, from.bin, index.jsonl (edition, book, chapter, verse, offset,
 ## Next steps
 
 Add atomic completion/checkpointing and independent on-disk decode CLI; audit syllabifier fallbacks and linguistic accuracy, per-syllable saturation and position-conditioned entropy. Add source provenance, schema version and versification to the stream envelope. Align editions at verse/range level, with explicit unmapped and many-to-many cases. Compare observed NEXT and COME FROM with held-out predictions, not oracle orientations. Geometry and model training are deferred.
+
+## Resumable batches
+
+Use `--resume --expected-offset N --expected-records K` with a source stream starting at N. The checkpoint is authoritative; append tails from failed batches are truncated on resume. A single CLI writer is enforced. Checkpoint saves transition assignments and counts; a run is complete only when its expected edition record count is reached. The digest now hashes concatenated fixed-width SHA256 record digests. `python -m zerubabbel.analysis corpus/run` reports directional diversity and entropy by syllable length.
