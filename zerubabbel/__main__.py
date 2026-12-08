@@ -3,6 +3,7 @@ import argparse, hashlib, json, math, struct, sys, fcntl
 from collections import Counter,defaultdict
 from pathlib import Path
 from .codec import decode
+from .cache import persistent
 from .checkpoint import load,save,sync,freeze_rel,restore_rel
 from .tokenizer import Relations,encode_record
 
@@ -67,9 +68,11 @@ def run(lines,out,resume=False,expected_records=None,expected_offset=None):
     print(json.dumps(stats,ensure_ascii=False),file=sys.stderr)
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--output',type=Path,required=True);p.add_argument('--resume',action='store_true');p.add_argument('--expected-records',type=int);p.add_argument('--expected-offset',type=int);args=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('--output',type=Path,required=True);p.add_argument('--resume',action='store_true');p.add_argument('--expected-records',type=int);p.add_argument('--expected-offset',type=int);p.add_argument('--cache',type=Path);args=p.parse_args()
     lock=args.output.parent/(args.output.name+'.lock');lock.parent.mkdir(parents=True,exist_ok=True)
     with lock.open('a') as f:
         fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        run(sys.stdin,args.output,args.resume,args.expected_records,args.expected_offset)
+        if args.cache:
+            with persistent(args.cache):run(sys.stdin,args.output,args.resume,args.expected_records,args.expected_offset)
+        else:run(sys.stdin,args.output,args.resume,args.expected_records,args.expected_offset)
 if __name__=='__main__':main()

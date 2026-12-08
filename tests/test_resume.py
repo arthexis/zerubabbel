@@ -2,6 +2,7 @@ import json,tempfile,unittest
 from pathlib import Path
 from zerubabbel.__main__ import run
 from zerubabbel.tokenizer import split_word
+from zerubabbel.verify import verify
 class ResumeTests(unittest.TestCase):
  def test_retry(self):
   self.assertEqual(split_word('abraham'),(('a','bra','ham'),'exception_retry'))
@@ -14,3 +15,8 @@ class ResumeTests(unittest.TestCase):
    run(rows[1:],b,True,expected_records=2,expected_offset=1)
    for f in ('next.bin','from.bin','index.jsonl','statistics.json','next.relations.jsonl','from.relations.jsonl'):
     self.assertEqual((a/f).read_bytes(),(b/f).read_bytes(),f)
+   self.assertEqual(verify(rows,b)['records'],3)
+   damaged=bytearray((b/'next.bin').read_bytes());damaged[0]^=4;(b/'next.bin').write_bytes(damaged)
+   # A relation-only mutation is text-equivalent; corrupt the stream length instead.
+   (b/'next.bin').write_bytes(damaged[:-1])
+   with self.assertRaises(Exception):verify(rows,b)

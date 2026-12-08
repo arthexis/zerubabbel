@@ -1,19 +1,23 @@
 """Version 1: reversible uint32 codes; low two bits classify payload."""
+from functools import lru_cache
 ALPHABET = 'abcdefghijklmnñopqrstuvwxyzáéíóúü'
 BASE = len(ALPHABET)
 LIMIT = 1 << 30
 CASE = 0x110000  # reserved scalar payload range, not Unicode
 CAPACITY = (0,256,256,256,256,16,1)
 
+@lru_cache(maxsize=16)
 def offset(n, oriented=False):
     return sum(BASE**i*(CAPACITY[i] if oriented else 1) for i in range(1,n))
 
+@lru_cache(maxsize=65536)
 def rank(s):
     if not 1 <= len(s) <= 6: raise ValueError('length')
     r=0
     for c in s: r=r*BASE+ALPHABET.index(c)
     return r
 
+@lru_cache(maxsize=65536)
 def unrank(r,n):
     chars=[]
     for _ in range(n):
@@ -21,6 +25,7 @@ def unrank(r,n):
     if r: raise ValueError('rank')
     return ''.join(reversed(chars))
 
+@lru_cache(maxsize=65536)
 def encode(s,v=0):
     n=len(s); r=rank(s)
     if not 0 <= v < CAPACITY[n]: raise ValueError('orientation')
@@ -37,6 +42,7 @@ def case(mask):
     if not 1<=mask<64: raise ValueError('case')
     return ((CASE+mask)<<11)|3
 
+@lru_cache(maxsize=65536)
 def unpack(t):
     if not 0<=t<2**32: raise ValueError('uint32')
     p,k=t>>2,t&3

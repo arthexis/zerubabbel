@@ -21,3 +21,7 @@ Add atomic completion/checkpointing and independent on-disk decode CLI; audit sy
 ## Resumable batches
 
 Use `--resume --expected-offset N --expected-records K` with a source stream starting at N. The checkpoint is authoritative; append tails from failed batches are truncated on resume. A single CLI writer is enforced. Checkpoint saves transition assignments and counts; a run is complete only when its expected edition record count is reached. The digest now hashes concatenated fixed-width SHA256 record digests. `python -m zerubabbel.analysis corpus/run` reports directional diversity and entropy by syllable length.
+
+## Cache and frequency-controlled analysis
+
+Use `--cache corpus/syllables.sqlite` with the same cache on successive bounded batches. Segmentation results are keyed by the tokenizer, Python and dependency fingerprint, and stored as JSON in SQLite; a cache miss retains the original syllabifier and exception retry. Rank/unrank and packing/unpacking memoization do not change codec v1. Cache contents are local corpus-derived data and must not be committed. Run `python -m zerubabbel.frequency corpus/run` for exact rarefaction without replacement at equal sample sizes and saturated type inventories. `python -m zerubabbel.verify corpus/run` consumes the source JSONL again and verifies index identity, text hashes, exact decoded text in both directions and stream length. A source with blank records is preserved verbatim. No claim of predictive accuracy is made from observed edges.
